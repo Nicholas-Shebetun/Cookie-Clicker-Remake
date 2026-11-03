@@ -3,8 +3,8 @@ Let's make a game!
 	by: Hoodie (og game by Orteil)
 	desc: Testing igm features by recreating a classic
 	created: 10/09/2026
-	updated: 18/10/2026
-	version: 1600
+	updated: 19/10/2026
+	version: 17
 
 Settings
 	tiling background:../cookieclicker/img/bgBlue.jpg
@@ -162,14 +162,27 @@ Includes
 	*include building %id %name %desc %icon %cost %yield %req
 		*[%id]
 			name:[%name]
-			desc:[%desc] <//> Each [%name] produces <b>[(([%yield] + [%id]Add) * [%id]Mult * globalMult / 100)].[(([%yield] + [%id]Add) * [%id]Mult * globalMult / 100 * 10 % 10)]</b> cookies per second. <//> [this] [%name]s producing <b>[(([%yield] + [%id]Add) * this * [%id]Mult * globalMult / 100)].[(([%yield] + [%id]Add) * this * [%id]Mult * globalMult / 100 * 10 % 10)]</b> cookies per second.
+			desc:[%desc] <//> Each [%name] produces <b>[[%id]PS][?([%id]PS < 1000 and [%id]PS * 10 % 10 >= 1)|.[([%id]PS * 10 % 10)]]</b> cookies per second <//> [this] [%name]s producing <b>[[%id]PS * this][?([%id]PS * this < 1000 and [%id]PS * this * 10 % 10 >= 1)|.[([%id]PS * this * 10 % 10)]]</b> cookies per second.
 			icon:buildings[%icon]
 			cost:[%cost] cookies
 			on tick:
-				yield (([%yield] + [%id]Add) * [%id]Mult * globalMult / 100) cookies
-				yield (([%yield] + [%id]Add) * [%id]Mult * globalMult / 100) totalCookies
+				yield [%id]PS cookies
+				yield [%id]PS totalCookies
 			end
 			req:[%req] totalCookies
+
+	//Grandmapocalypse buildings
+	*include grandmaBuild %id %icon %req
+		*[%id]Grandma
+			name:Grandma
+			desc:A nice grandma to bake more cookies? <//> Each grandma produces <b>[grandmaPS][?(grandmaPS < 1000 and grandmaPS * 10 % 10 >= 1)|.[(grandmaPS * 10 % 10)]]</b> cookies per second <//> [this] grandmas producing <b>[grandmaPS * this][?(grandmaPS * this < 1000 and grandmaPS * this * 10 % 10 >= 1)|.[(grandmaPS * this * 10 % 10)]]</b> cookies per second.
+			icon:buildings[%icon]
+			cost:100 cookies
+			on tick:
+				yield grandmaPS cookies
+				yield grandmaPS totalCookies
+			end
+			req:[%req]
 
 	//Creates shadows for the buildings (see buildings section)
 	*include buildShadow %id %id2 %icon %cost %startwith
@@ -192,7 +205,7 @@ Includes
 			end
 
 
-	*include addMult %building
+	*include addMult %building %basePS
 		*[%building]Add
 			hidden
 
@@ -201,6 +214,12 @@ Includes
 			hidden
 			tag:multiplier
 
+		*[%building]Syn
+			hidden
+
+		*[%building]PS
+			hidden
+			is always: ([%basePS] + [%building]Add) * [%building]Mult * (1 + [%building]Syn * 0.01) * globalMult / 100
 
 	*include cookieAchievement %id %name %val %req %icon
 		*[%id]
@@ -290,13 +309,36 @@ Includes
 	*include elderU %id %name %q %building %val %p %cost %icon
 		*elder[%id]
 			name:[%name]grandmas
-			desc:Grandmas are <b>twice</b> as efficient. [%building]s gain <b>[%val]</b> base CpS per grandma (currently [[%building] * [%val]]). <//> <q>[%q]</q>
+			desc:Grandmas are <b>twice</b> as efficient. [%building]s gain <b>+[%val]%</b> per grandma (currently [[%building]Syn]%). <//> <q>[%q]</q>
 			on earn:grandmaMult = grandmaMult * 2
-			passive:grant ([%val] * grandma) [%building]Add
+			passive:grant ([%val] * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) [%building]Syn
 			cost:[%cost] cookies
 			req:([%building] >= 15 and grandma >= 1)
 			icon:icons[%icon]
 			tag:elder
+
+
+	*include factoryMultU %id %name %q %cost %req %icon
+		*[%id]
+			name:[%name]
+			desc:Factories are <b>twice</b> as efficient. Mechanical buildings are <b>25%</b> more efficient.<//> <q>[%q] Mechanical buildings:Factory, Shipment, Time Machine, Antimatter Condenser.</q>
+			on earn:factoryMult = factoryMult * 2.5
+			on earn:shipmentMult = shipmentMult * 1.25
+			on earn:machineMult = machineMult * 1.25
+			on earn:condenserMult = condenserMult * 1.25
+			cost:[%cost] cookies
+			req:(factory >= [%req])
+			icon:icons[%icon]
+
+	*include researchU %id %name %q %val %cost %prereq %icon
+		*[%id]
+			name:[%name]
+			desc:{Research} <//> Cookie production multiplier <b>+[%val]%</b>. <//> <q>[%q]</q>
+			on earn:yield ([%val] * 0.01) cookieMult
+			on earn:yield 180 research
+			cost:[%cost] cookies
+			req: ((no research) and (have [%prereq]))
+			icon:icons[%icon]
 
 	*include cookieU %id %name %q %val %cost %req %icon
 		*cookieU[%id]
@@ -414,6 +456,7 @@ Resources
         class:noBackground cookieTitle
         show earned
 
+	//stat trackers
 	*totalCookie|totalCookies
 		name:Cookies earned this run
 		class:noBackground
@@ -431,8 +474,25 @@ Resources
 		show earned
 
 	*clickedGoldenCookie|clickedGoldenCookies
+		tag:prestige
 		always hidden
 
+	*totalBuildings
+		name:Buildings owned
+		class:noBackground
+		is always:(cursor+grandma+farm+factory+mine+shipment+lab+portal+machine+condenser+prism)
+
+	*totalUpgrades
+		name:Upgrades owned
+		class:noBackground
+		hidden
+
+	*totalAchievements
+		hidden
+		tag:prestige
+
+
+	//Mult trackers
 	*globalMult
 		class:noBackground
 		is always:((cookieMult + have heavenlyChips * heavenlyChips / 100) * milkMult)
@@ -452,32 +512,18 @@ Resources
 		class:noBackground
 		is always:(1 + have milkU1 * 0.002 * totalAchievements) * (1 + have milkU2 * 0.004 * totalAchievements) * (1 + have milkU3 * 0.008 * totalAchievements) * (1 + have milkU4 * 0.008 * totalAchievements) * (1 + have milkU5 * 0.008 * totalAchievements) * 100
 
+	[include addMult %building="cursor" %basePS="0.1"]
+	[include addMult %building="grandma" %basePS="1"]
+	[include addMult %building="farm" %basePS="5"]
+	[include addMult %building="factory" %basePS="15"]
+	[include addMult %building="mine" %basePS="50"]
+	[include addMult %building="shipment" %basePS="200"]
+	[include addMult %building="lab" %basePS="1000"]
+	[include addMult %building="portal" %basePS="6667"]
+	[include addMult %building="machine" %basePS="88888"]
+	[include addMult %building="condenser" %basePS="899999"]
+	[include addMult %building="prism" %basePS="8500000"]
 
-	[include addMult %building="cursor"]
-	[include addMult %building="grandma"]
-	[include addMult %building="farm"]
-	[include addMult %building="factory"]
-	[include addMult %building="mine"]
-	[include addMult %building="shipment"]
-	[include addMult %building="lab"]
-	[include addMult %building="portal"]
-	[include addMult %building="machine"]
-	[include addMult %building="condenser"]
-	[include addMult %building="prism"]
-
-	*totalBuildings
-		name:Buildings owned
-		class:noBackground
-		is always:(cursor+grandma+farm+factory+mine+shipment+lab+portal+machine+condenser+prism)
-
-	*totalUpgrades
-		name:Upgrades owned
-		class:noBackground
-		hidden
-
-	*totalAchievements
-		hidden
-		tag:prestige
 
 
 	//All of the golden cookie timers
@@ -518,8 +564,8 @@ Shinies
 		on click:log Woop
 		duration: 13
 		movement:onThing:bigCookie fade growShrink pulse:0.05 wiggle:0.01
-        frequency:10
-        frequency variation:0
+        frequency:420
+        frequency variation:120
 		icon:../cookieclicker/img/goldCookie.png
 		class:bigButton
 		on click:
@@ -648,20 +694,25 @@ Buildings
 
 	*cursor|cursors
 		name:Cursor|Cursor
-		desc:Autoclicks once every 10 seconds. <//> each cursor produces <b>[((0.1 + cursorAdd) * cursorMult * globalMult / 100)].[((0.1 + cursorAdd) * cursorMult * globalMult / 100 * 10 % 10)]</b> cookies per second <//> [this] cursors producing <b>[((0.1 + cursorAdd) * this * cursorMult * globalMult / 100)].[((0.1 + cursorAdd) * this * cursorMult * globalMult / 100 * 10 % 10)]</b> per second
+		desc:Autoclicks once every 10 seconds. <//> each cursor produces <b>[cursorPS][?(cursorPS < 1000 and cursorPS * 10 % 10 >= 1)|.[(cursorPS * 10 % 10)]]</b> cookies per second <//> [this] cursors producing <b>[cursorPS * this][?(cursorPS * this < 1000 and cursorPS * this * 10 % 10 >= 1)|.[(cursorPS * this * 10 % 10)]]</b> per second
 		icon:buildings[0,0]
 		cost:10 cookies
 		on tick:
-			yield ((0.1 + cursorAdd) * cursorMult * globalMult / 100) cookies
-			yield ((0.1 + cursorAdd) * cursorMult * globalMult / 100) totalCookies
+			yield cursorPS cookies
+			yield cursorPS totalCookies
 		end
-		unlocked
+		req:10 cookies:earned
+
+	[include buildShadow %id="cursor" %id2="farm" %icon="[1,0]" %cost="100" %startwith="1"]
 
 	[include building %id="grandma" %name="Grandma" %desc="A nice grandma to bake more cookies." %icon="[0,1]" %cost="100" %yield="1" %req="100"]
 	[include buildShadow %id="grandma" %id2="factory" %icon="[1,1]" %cost="1000" %startwith="1"]
+	[include grandmaBuild %id="awoken" %icon="[0,2]" %req="(have oneMind)"]
+	[include grandmaBuild %id="displeased" %icon="[1,2]" %req="(have communalBrainsweep)"]
+	[include grandmaBuild %id="angered" %icon="[2,2]" %req="(have elderPact)"]
 
 	[include building %id="farm" %name="Farm" %desc="Grows cookies plants from cookie seeds." %icon="[0,3]" %cost="600" %yield="5" %req="600"]
-	[include buildShadow %id="farm" %id2="mine" %icon="[1,3]" %cost="6000" %startwith="1"]
+	[include buildShadow %id="farm" %id2="mine" %icon="[1,3]" %cost="6000" %startwith="0"]
 
 	[include building %id="factory" %name="Factory" %desc="Produces large quantities of cookies." %icon="[0,5]" %cost="3000" %yield="15" %req="3000"]
 	[include buildShadow %id="factory" %id2="shipment" %icon="[1,5]" %cost="30000" %startwith="0"]
@@ -701,11 +752,11 @@ Upgrades
 			lose notTag:prestige
 			yield 1 tag:multiplier
 			yield 2 chainmult
+			show grandma
 			yield 1 grandmaShadow
 			yield 1 farmShadow
 			lose ascension
 		end
-		cost:10 cookies
 		req:1000000000000 totalCookies
 		icon:icons[21,6]
 
@@ -761,15 +812,15 @@ Upgrades
 	[include buildingMultU %building="grandma" %buildingname="Grandmas" %id="grandmaU5" %name="Double-thick glasses" %q="Oh...so THAT's what I've been baking." %cost="1000000000" %req="100" %icon="[1,14]"]
 	[include buildingMultU %building="grandma" %buildingname="Grandmas" %id="grandmaU6" %name="Aging agents" %q="Counter-intuitively, grandmas have the uncanny ability to become more powerful the older they get." %cost="800000000000" %req="200" %icon="[1,15]"]
 
-	[include elderU %id="1" %name="Farmer " %q="A nice farmer to grow more cookies." %building="farm" %val="0.1" %cost="70000" %icon="[10,9]"]
-	[include elderU %id="2" %name="Worker " %q="A nice worker to manufacture more cookies." %building="factory" %val="0.15" %cost="400000" %icon="[10,9]"]
-	[include elderU %id="3" %name="Miner " %q="A nice miner to dig more cookies." %building="mine" %val="0.25" %cost="1400000" %icon="[10,9]"]
-	[include elderU %id="4" %name="Cosmic " %q="A nice thing to... uh... cookies." %building="shipment" %val="0.8" %cost="7500000" %icon="[10,9]"]
-	[include elderU %id="5" %name="Transmuted " %q="A nice golden grandma to convert into more cookies." %building="lab" %val="3" %cost="50000000" %icon="[10,9]"]
-	[include elderU %id="6" %name="Altered " %q="a NiCe GrAnDmA tO bA##########" %building="portal" %val="8" %cost="366666667" %icon="[10,9]"]
-	[include elderU %id="7" %name="Grandmas' " %q="A nice grandma's nice grandma to bake double the cookies." %building="machine" %val="50" %cost="14080160000" %icon="[10,9]"]
-	[include elderU %id="8" %name="Anti" %q="A mean antigrandma to vomit more cookies. <//> (Do not put in contact with normal grandmas; loss of matter may occur.)" %building="condenser" %val="275" %cost="500000000000" %icon="[10,9]"]
-	[include elderU %id="9" %name="Rainbow " %q="A luminous grandma to sparkle into cookies." %building="prism" %val="1100" %cost="12500000000000" %icon="[10,9]"]
+	[include elderU %id="1" %name="Farmer " %q="A nice farmer to grow more cookies." %building="farm" %val="3" %cost="70000" %icon="[10,9]"]
+	[include elderU %id="2" %name="Worker " %q="A nice worker to manufacture more cookies." %building="factory" %val="1.5" %cost="400000" %icon="[10,9]"]
+	[include elderU %id="3" %name="Miner " %q="A nice miner to dig more cookies." %building="mine" %val="1" %cost="1400000" %icon="[10,9]"]
+	[include elderU %id="4" %name="Cosmic " %q="A nice thing to... uh... cookies." %building="shipment" %val="1" %cost="7500000" %icon="[10,9]"]
+	[include elderU %id="5" %name="Transmuted " %q="A nice golden grandma to convert into more cookies." %building="lab" %val="0.5" %cost="50000000" %icon="[10,9]"]
+	[include elderU %id="6" %name="Altered " %q="a NiCe GrAnDmA tO bA##########" %building="portal" %val="0.3" %cost="366666667" %icon="[10,9]"]
+	[include elderU %id="7" %name="Grandmas' " %q="A nice grandma's nice grandma to bake double the cookies." %building="machine" %val="0.1" %cost="14080160000" %icon="[10,9]"]
+	[include elderU %id="8" %name="Anti" %q="A mean antigrandma to vomit more cookies. <//> (Do not put in contact with normal grandmas; loss of matter may occur.)" %building="condenser" %val="0.1" %cost="500000000000" %icon="[10,9]"]
+	[include elderU %id="9" %name="Rainbow " %q="A luminous grandma to sparkle into cookies." %building="prism" %val="0.1" %cost="12500000000000" %icon="[10,9]"]
 
 
 	[include buildingAddU %building="farm" %buildingname="Farms" %id="farmU1" %name="Cheap hoes" %val="1" %q="Rake in the dough!" %cost="6000" %req="1" %icon="[2,0]"]
@@ -779,10 +830,10 @@ Upgrades
 	[include buildingMultU %building="farm" %buildingname="Farms" %id="farmU5" %name="Gingerbread scarecrows" %q="Staring at your crops with mischievous glee." %cost="6000000000" %req="100" %icon="[2,14]"]
 
 	[include buildingAddU %building="factory" %buildingname="Factory" %id="factoryU1" %name="Sturdier conveyor belts" %val="5" %q="You're going places." %cost="30000" %req="1" %icon="[4,0]"]
-	[include buildingMultU %building="factory" %buildingname="Factory" %id="factoryU2" %name="Child labour" %q="Cheaper, healthier workforce." %cost="300000" %req="1" %icon="[4,1]"]
-	[include buildingMultU %building="factory" %buildingname="Factory" %id="factoryU3" %name="Sweatshop" %q="Slackers will be terminated." %cost="3000000" %req="25" %icon="[4,2]"]
-	[include buildingMultU %building="factory" %buildingname="Factory" %id="factoryU4" %name="Radium reactors" %q="Gives your cookies a healthy glow." %cost="150000000" %req="50" %icon="[4,13]"]
-	[include buildingMultU %building="factory" %buildingname="Factory" %id="factoryU5" %name="Recombobulators" %q="A major part of cookie recombobulation." %cost="30000000000" %req="100" %icon="[4,14]"]
+	[include factoryMultU %id="factoryU2" %name="Child labour" %q="Cheaper, healthier workforce." %cost="300000" %req="1" %icon="[4,1]"]
+	[include factoryMultU %id="factoryU3" %name="Sweatshop" %q="Slackers will be terminated." %cost="3000000" %req="25" %icon="[4,2]"]
+	[include factoryMultU %id="factoryU4" %name="Radium reactors" %q="Gives your cookies a healthy glow." %cost="150000000" %req="50" %icon="[4,13]"]
+	[include factoryMultU %id="factoryU5" %name="Recombobulators" %q="A major part of cookie recombobulation." %cost="30000000000" %req="100" %icon="[4,14]"]
 
 	*farfacSyn1
 		name:Factory farming
@@ -825,7 +876,7 @@ Upgrades
 		desc:Mines gain <b>+10 base CpS</b> per alchemy lab (currently [10 * mine]). Alchemy labs gain <b>+10 base CpS</b> per mine (currently [10 * lab]). <//> <q>Mines can now send away useless crystals they find to be turned into cookies!</q>
 		passive:grant (10 * lab) mineAdd
 		passive:grant (10 * mine) labAdd
-		cost:2000000000 cookies
+		cost:3000000000 cookies
 		req:(mine >= 40 and lab >= 40)
 		icon:icons[3,20]
 
@@ -893,8 +944,86 @@ Upgrades
 		cost:100000000000 cookies
 		req:(have elderA and grandma >= 50)
 		on earn:grandmaMult = grandmaMult * 4
-		on earn:yield 1800 research
+		on earn:yield 180 research
 		icon:icons[11,9]
+
+	[include researchU %id="specChocChips" %name="Specialized chocolate chips" %q="Computer-designed chocolate chips. Computer chips, if you will." %val="1" %cost="10000000000" %prereq="researchCenter" %icon="[0,9]"]
+	[include researchU %id="designerBeans" %name="Designer cocoa beans" %q="Now more aerodynamic than ever!" %val="2" %cost="20000000000" %prereq="specChocChips" %icon="[1,9]"]
+
+	*ritPins
+		name:Ritual rolling pins
+		desc:{Research} <//> Grandmas are <b>twice</b> as efficient. <//> <q>The result of years of scientific research!</q>
+		on earn:grandmaMult = grandmaMult * 2
+		on earn:yield 180 research
+		cost:40000000000 cookies
+		req: ((no research) and (have designerBeans))
+		icon:icons[2,9]
+
+	[include researchU %id="underOvens" %name="Underworld ovens" %q="Powered by science, of course!" %val="3" %cost="80000000000" %prereq="ritPins" %icon="[3,9]"]
+
+	*oneMind
+		name:One mind
+		desc:{Research} <//>Each grandma gains <b>+1 base CpS for every 25 grandmas</b>.</> <#c00000>Note: the grandmothers are growing restless. Do not encourage them. <//> <q>We are one. We are many.</q>
+		passive:grant (0.04 * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) grandmaAdd
+		on earn:
+			yield 180 research
+			$grandmas = grandma
+			lose $grandmas grandma
+			hide grandma
+			gain $grandmas awokenGrandma
+		end
+		cost:160000000000 cookies
+		req: ((no research) and (have underOvens))
+		icon:icons[4,9]
+
+	[include researchU %id="exoticNuts" %name="Exotic nuts" %q="You'll go crazy over these!" %val="4" %cost="320000000000" %prereq="oneMind" %icon="[5,9]"]
+
+	*communalBrainsweep
+		name:Communal brainsweep
+		desc:{Research} <//>Each grandma gains <b>+1 base CpS for every 20 portals</b>.</> <#c00000>Note: proceeding any further in scientific research may have unexpected results. You have been warned. <//> <q>We fuse. We merge. We grow.</q>
+		passive:grant (0.05 * portal) grandmaAdd
+		on earn:
+			yield 180 research
+			$grandmas = awokenGrandma
+			lose $grandmas awokenGrandma
+			hide awokenGrandma
+			gain $grandmas displeasedGrandma
+		end
+		cost:640000000000 cookies
+		req: ((no research) and (have exoticNuts))
+		icon:icons[6,9]
+
+	[include researchU %id="arcaneSugar" %name="Arcane sugar" %q="Tastes like insects, ligaments, and molasses." %val="5" %cost="1280000000000" %prereq="communalBrainsweep" %icon="[7,9]"]
+
+	*elderPact
+		name:Elder pact
+		desc:{Research} <//>Each grandma absorbs <b>CpS from every building below it</b>.</> <#c00000>Note: this is a bad idea <//> <q>squirm crawl slither writhe today we rise</q>
+		passive:grant (2 * (totalBuildings - cursor - (grandma + awokenGrandma + displeasedGrandma + angeredGrandma))) grandmaSyn
+		passive:grant -1 * (0.5 * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) farmSyn
+		passive:grant -1 * (0.5 * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) factorySyn
+		passive:grant -1 * (0.5 * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) mineSyn
+		passive:grant -1 * (0.5 * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) shipmentSyn
+		passive:grant -1 * (0.5 * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) labSyn
+		passive:grant -1 * (0.5 * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) portalSyn
+		passive:grant -1 * (0.5 * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) machineSyn
+		passive:grant -1 * (0.5 * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) condenserSyn
+		passive:grant -1 * (0.5 * (grandma + awokenGrandma + displeasedGrandma + angeredGrandma)) prismSyn
+
+/*
+		passive:multiply yield of :Buildings by (pow(0.999,(totalBuildings - cursor - (grandma + awokenGrandma + displeasedGrandma + angeredGrandma))))
+		passive:multiply yield of cursor by (pow(1.001, (totalBuildings - cursor - (grandma + awokenGrandma + displeasedGrandma + angeredGrandma))))
+*/
+
+		on earn:
+			yield 180 research
+			$grandmas = displeasedGrandma
+			lose $grandmas displeasedGrandma
+			hide displeasedGrandma
+			gain $grandmas angeredGrandma
+		end
+		cost:2560000000000 cookies
+		req: ((no research) and (have elderPact))
+		icon:icons[8,9]
 
 	[include cookieU %id="1" %name="Oatmeal raisin cookies" %q="No raisin to hate these." %val="5" %cost="100000000" %req="1000000" %icon="[0,3]"]
 	[include cookieU %id="2" %name="Peanut butter cookies" %q="Get yourself some jam cookies!" %val="5" %cost="100000000" %req="1000000" %icon="[1,3]"]
