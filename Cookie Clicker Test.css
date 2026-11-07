@@ -3,8 +3,8 @@ Let's make a game!
 	by: Hoodie (og game by Orteil)
 	desc: Testing igm features by recreating a classic
 	created: 10/09/2026
-	updated: 19/10/2026
-	version: 17
+	updated: 05/11/2026
+	version: 1724
 
 Settings
 	tiling background:../cookieclicker/img/bgBlue.jpg
@@ -349,6 +349,14 @@ Includes
 			req:[%req] totalCookies
 			icon:icons[%icon]
 
+	*include chipU %id %name %q %val %cost %req %icon
+		*chipU[%id]
+			name:Heavenly [%name]
+			desc:Unlocks <b>[%val]%</b> of the potential of your heavenly chips. <//> <q>[%q]</q>
+			cost:[%cost] cookies
+			req:have [%req]
+			icon:icons[%icon]
+
 	*include milkU %id %name %q %val %cost %req %icon
 		*milkU[%id]
 			name:[%name]
@@ -495,7 +503,7 @@ Resources
 	//Mult trackers
 	*globalMult
 		class:noBackground
-		is always:((cookieMult + have heavenlyChips * heavenlyChips / 100) * milkMult)
+		is always:((cookieMult + chipMult) * milkMult)
 
 	*cookieMult
 		start with:1
@@ -506,6 +514,12 @@ Resources
 		hidden when 0
 		class:noBackground
 		tag:prestige
+
+	*chipMult
+		hidden
+		class:noBackground
+		tag:prestige
+		is always:(have chipU1 * 0.05 + have chipU2 * 0.2 + have chipU3 * 0.25 + have chipU4 * 0.25 + have chipU5 * 0.25) * heavenlyChips / 100
 
 	*milkMult
 		hidden
@@ -628,7 +642,8 @@ Shinies
 		icon:../cookieclicker/img/goldCookie.png
 		class:bigButton
 		on click:
-			$yield = 777 * pow(10, chainmult) + 7 * pow(10, chainmult - 1)
+			yield max(0, have cookies9 + have cookies10 + have cookies11 + have cookies12 + have cookies13 + have cookies14 + have cookies15 + have cookies16 + have cookies17 + have cookies18 + have cookies19) chainmult
+			$yield = 777 * pow(10, chainmult) + 7 * pow(10, chainmult - 1) + 7 * pow(10, chainmult - 2)
 			yield $yield cookies
 			yield $yield totalCookies
 			if (($yield * 10 + 7) < cookies:ps * 21600 and ($yield * 10 + 7) < cookies / 2)
@@ -729,10 +744,10 @@ Buildings
 	[include building %id="portal" %name="Portal" %desc="Opens a door to the Cookieverse." %icon="[0,11]" %cost="3666667" %yield="6666" %req="3666667"]
 	[include buildShadow %id="portal" %id2="condenser" %icon="[1,11]" %cost="36666667" %startwith="0"]
 
-	[include building %id="machine" %name="Time Machine" %desc="Brings in cookies from the past, before they were even eaten." %icon="[0,12]" %cost="140801600" %yield="88888" %req="140801600"]
+	[include building %id="machine" %name="Time Machine" %desc="Brings in cookies from the past, before they were even eaten." %icon="[0,12]" %cost="140801600" %yield="79012" %req="140801600"]
 	[include buildShadow %id="machine" %id2="prism" %icon="[1,12]" %cost="1408016000" %startwith="0"]
 
-	[include building %id="condenser" %name="Antimatter Condenser" %desc="Condenses the antimatter in the universe into cookies." %icon="[0,13]" %cost="5000000000" %yield="899999" %req="5000000000"]
+	[include building %id="condenser" %name="Antimatter Condenser" %desc="Condenses the antimatter in the universe into cookies." %icon="[0,13]" %cost="5000000000" %yield="799999" %req="5000000000"]
 	[include buildShadow %id="condenser" %id2="checker" %icon="[1,13]" %cost="50000000000" %startwith="0"]
 
 	[include building %id="prism" %name="Prism" %desc="Converts light itself into cookies." %icon="[0,14]" %cost="125000000000" %yield="8500000" %req="125000000000"]
@@ -787,12 +802,12 @@ Upgrades
 	[include fingers %id="cursorU4" %name="Thousand" %val="0.3" %q="clickity" %cost="500000" %req="20" %icon="[1,6]"]
 	[include fingers %id="cursorU5" %name="Million" %val="2.1" %q="clickityclickity" %cost="50000000" %req="40" %icon="[12,1]"]
 	[include fingers %id="cursorU6" %name="Billion" %val="7.6" %q="clickityclickityclickity" %cost="500000000" %req="80" %icon="[12,1]"]
-	[include fingers %id="cursorU7" %name="Trillion" %val="40" %q="clickityclickityclickityclickity" %cost="50000000000" %req="120" %icon="[12,2]"]
-	[include fingers %id="cursorU8" %name="Quadrillion" %val="80" %q="clickityclickityclickityclickityclick" %cost="500000000000" %req="160" %icon="[12,2]"]
-	[include fingers %id="cursorU9" %name="Quintillion" %val="400" %q="man, just go click click click click click, it's real easy, man." %cost="50000000000000" %req="200" %icon="[12,13]"]
-	[include fingers %id="cursorU10" %name="Sextillion" %val="800" %q="sometimes <//> thing just <//> click" %cost="500000000000000" %req="240" %icon="[12,13]"]
-	[include fingers %id="cursorU11" %name="Septillion" %val="1600" %q="cursory flavor text" %cost="5000000000000000" %req="280" %icon="[12,14]"]
-	[include fingers %id="cursorU12" %name="Octillion" %val="3200" %q="Turns out you <b>can</b> quite put your finger on it." %cost="50000000000000000" %req="320" %icon="[12,15]"]
+	[include fingers %id="cursorU7" %name="Trillion" %val="90" %q="clickityclickityclickityclickity" %cost="500000000000" %req="120" %icon="[12,2]"]
+	[include fingers %id="cursorU8" %name="Quadrillion" %val="100" %q="clickityclickityclickityclickityclick" %cost="50000000000000" %req="160" %icon="[12,2]"]
+	[include fingers %id="cursorU9" %name="Quintillion" %val="300" %q="man, just go click click click click click, it's real easy, man." %cost="5000000000000000" %req="200" %icon="[12,13]"]
+	[include fingers %id="cursorU10" %name="Sextillion" %val="1000" %q="sometimes <//> thing just <//> click" %cost="500000000000000000" %req="240" %icon="[12,13]"]
+	[include fingers %id="cursorU11" %name="Septillion" %val="2000" %q="cursory flavor text" %cost="50000000000000000000" %req="280" %icon="[12,14]"]
+	[include fingers %id="cursorU12" %name="Octillion" %val="3500" %q="Turns out you <b>can</b> quite put your finger on it." %cost="5000000000000000000000" %req="320" %icon="[12,15]"]
 
 	[include clickU %id="1" %name="Plastic" %q="Slightly squeaky." %cost="50000" %req="1000" %icon="[11,0]"]
 	[include clickU %id="2" %name="Iron" %q="Click like it's 1,349!" %cost="5000000" %req="100000" %icon="[11,0]"]
@@ -812,10 +827,10 @@ Upgrades
 	[include buildingMultU %building="grandma" %buildingname="Grandmas" %id="grandmaU5" %name="Double-thick glasses" %q="Oh...so THAT's what I've been baking." %cost="1000000000" %req="100" %icon="[1,14]"]
 	[include buildingMultU %building="grandma" %buildingname="Grandmas" %id="grandmaU6" %name="Aging agents" %q="Counter-intuitively, grandmas have the uncanny ability to become more powerful the older they get." %cost="800000000000" %req="200" %icon="[1,15]"]
 
-	[include elderU %id="1" %name="Farmer " %q="A nice farmer to grow more cookies." %building="farm" %val="3" %cost="70000" %icon="[10,9]"]
-	[include elderU %id="2" %name="Worker " %q="A nice worker to manufacture more cookies." %building="factory" %val="1.5" %cost="400000" %icon="[10,9]"]
-	[include elderU %id="3" %name="Miner " %q="A nice miner to dig more cookies." %building="mine" %val="1" %cost="1400000" %icon="[10,9]"]
-	[include elderU %id="4" %name="Cosmic " %q="A nice thing to... uh... cookies." %building="shipment" %val="1" %cost="7500000" %icon="[10,9]"]
+	[include elderU %id="1" %name="Farmer " %q="A nice farmer to grow more cookies." %building="farm" %val="3" %cost="110000" %icon="[10,9]"]
+	[include elderU %id="2" %name="Worker " %q="A nice worker to manufacture more cookies." %building="factory" %val="1.5" %cost="500000" %icon="[10,9]"]
+	[include elderU %id="3" %name="Miner " %q="A nice miner to dig more cookies." %building="mine" %val="1" %cost="1800000" %icon="[10,9]"]
+	[include elderU %id="4" %name="Cosmic " %q="A nice thing to... uh... cookies." %building="shipment" %val="0.5" %cost="12500000" %icon="[10,9]"]
 	[include elderU %id="5" %name="Transmuted " %q="A nice golden grandma to convert into more cookies." %building="lab" %val="0.5" %cost="50000000" %icon="[10,9]"]
 	[include elderU %id="6" %name="Altered " %q="a NiCe GrAnDmA tO bA##########" %building="portal" %val="0.3" %cost="366666667" %icon="[10,9]"]
 	[include elderU %id="7" %name="Grandmas' " %q="A nice grandma's nice grandma to bake double the cookies." %building="machine" %val="0.1" %cost="14080160000" %icon="[10,9]"]
@@ -859,7 +874,7 @@ Upgrades
 	[include buildingMultU %building="mine" %buildingname="Mine" %id="mineU4" %name="Ultimadrill" %q="Pierce the heavens, etc." %cost="650000000" %req="50" %icon="[3,13]"]
 	[include buildingMultU %building="mine" %buildingname="Mine" %id="mineU5" %name="H-bomb mining" %q="Questionable efficiency, but spectacular nonetheless." %cost="130000000000" %req="100" %icon="[3,14]"]
 
-	[include buildingAddU %building="shipment" %buildingname="Shipment" %id="shipmentU1" %name="Vanilla nebulae" %val="50" %q="If you removed your space helmet, you could probably smell it! <//> (Note: don't do that.)" %cost="750000" %req="1" %icon="[5,0]"]
+	[include buildingAddU %building="shipment" %buildingname="Shipment" %id="shipmentU1" %name="Vanilla nebulae" %val="40" %q="If you removed your space helmet, you could probably smell it! <//> (Note: don't do that.)" %cost="750000" %req="1" %icon="[5,0]"]
 	[include buildingMultU %building="shipment" %buildingname="Shipment" %id="shipmentU2" %name="Wormholes" %q="By using these as shortcuts, your ships can travel much faster." %cost="7500000" %req="1" %icon="[5,1]"]
 	[include buildingMultU %building="shipment" %buildingname="Shipment" %id="shipmentU3" %name="Frequent flyer" %q="Come back soon!" %cost="75000000" %req="25" %icon="[5,2]"]
 	[include buildingMultU %building="shipment" %buildingname="Shipment" %id="shipmentU4" %name="Warp drive" %q="To boldly bake." %cost="3750000000" %req="50" %icon="[5,13]"]
@@ -1049,13 +1064,18 @@ Upgrades
 	[include cookieU %id="22" %name="Gingerbread men" %q="You like to bite the legs off first, right? How about tearing off the arms? You sick monster." %val="25" %cost="10000000000000000" %req="100000000000000" %icon="[18,3]"]
 	[include cookieU %id="23" %name="Gingerbread trees" %q="Evergreens in pastry form. Yule be surprised what you can come up with." %val="25" %cost="10000000000000000" %req="100000000000000" %icon="[18,4]"]
 
-
-
 	[include milkU %id="1" %name="Kitten helpers" %q="meow may I help you" %val="0.2" %cost="9000000" %req="13" %icon="[18,0]"]
 	[include milkU %id="2" %name="Kitten workers" %q="meow meow meow meow" %val="0.4" %cost="9000000000" %req="25" %icon="[18,1]"]
 	[include milkU %id="3" %name="Kitten engineers" %q="meow meow meow meow, sir" %val="0.8" %cost="90000000000000" %req="50" %icon="[18,2]"]
 	[include milkU %id="4" %name="Kitten overseers" %q="my purpose is to serve you, sir" %val="0.8" %cost="90000000000000000" %req="75" %icon="[18,13]"]
 	[include milkU %id="5" %name="Kitten managers" %q="that's not gonna paws any problem, sir" %val="0.8" %cost="900000000000000000000" %req="100" %icon="[18,14]"]
+
+	[include chipU %id="1" %name="chip secret" %q="Grants the knowledge of heavenly chips, and how to use them to make baking more efficient. </> It's a secret to everyone." %val="5" %cost="11" %req="heavenlyChips" %icon="[19,7]"]
+	[include chipU %id="2" %name="cookie stand" %q="Don't forget to visit the heavenly lemonade stand afterwards." %val="25" %cost="1111" %req="chipU1" %icon="[18,7]"]
+	[include chipU %id="3" %name="bakery" %q="Also sells godly cakes and divine pastries." %val="50" %cost="111111" %req="chipU2" %icon="[17,7]"]
+	[include chipU %id="4" %name="confectionary" %q="They say angel bakers work there. They take angel lunch breaks and sometimes go on angel strikes." %val="75" %cost="11111111" %req="chipU3" %icon="[16,7]"]
+	[include chipU %id="5" %name="key" %q="This is the key to the pearly (and tasty) gates of pastry heaven, granting you access to your entire stockpile of heavenly chips.</>May you use them wisely." %val="100" %cost="1111111111" %req="chipU4" %icon="[15,7]"]
+
 
 Achievements
     *TEMPLATE
@@ -1254,6 +1274,6 @@ Achievements
 	*neverclick
 		name:Neverclick
 		desc:Make <b>1 million</b> cookies by only having clicked <b>10 times</b>.
-		req:(cookies >= 1000000 and clickedCookies <= 10)
+		req:(cookies >= 1000000 and clickedCookies <= 10 and no chipU1)
 		icon:icons[12,0]
 
